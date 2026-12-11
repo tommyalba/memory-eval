@@ -159,7 +159,7 @@ await m.close();
             "EMBEDDING_MODEL": "gemini-embedding-001",
             "EMBEDDING_DIMS": "3072",
         })
-    mos_lm = os.path.expanduser("~/projects/memory-os/scripts/local_memory.py")
+    mos_lm = os.path.expanduser("~/library-text/code/memory-os/scripts/local_memory.py")
     mos_sp = os.path.join(ROOT, "tier1-mos.py")
     open(mos_sp, "w").write(
         "import importlib.util, json, os, sys\n"

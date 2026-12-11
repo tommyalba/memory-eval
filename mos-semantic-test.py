@@ -18,7 +18,7 @@ import importlib.util, json, os, re, sys, time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MOS_ROOT = os.path.join(ROOT, "mos-local")
-LM_PY = os.path.expanduser("~/projects/memory-os/scripts/local_memory.py")
+LM_PY = os.path.expanduser("~/library-text/code/memory-os/scripts/local_memory.py")
 OUT = os.path.join(ROOT, "results-mos-semantic.json")
 
 # --- env: local root + Google OpenAI-compat embeddings (never :8080) ---
