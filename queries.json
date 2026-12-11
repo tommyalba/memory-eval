@@ -1,0 +1,22 @@
+[
+{"q":"What port does llama-server use?","expect":[3]},
+{"q":"How long is the aider request timeout?","expect":[5]},
+{"q":"Which PR fixed the hybrid search score inversion?","expect":[10]},
+{"q":"What does the seq-watchdog monitor?","expect":[4]},
+{"q":"Why must local-aider get stdin from devnull?","expect":[6]},
+{"q":"What is the Groq rate limit?","expect":[7]},
+{"q":"Where does fleet-gate store approvals?","expect":[22]},
+{"q":"Who merged PR 538 upstream?","expect":[10]},
+{"q":"What tokens per second does the local model generate at?","expect":[33]},
+{"q":"What does memo wake print?","expect":[45]},
+{"q":"Which recall modes does LongMemory support?","expect":[28]},
+{"q":"What is SEP-2640 about?","expect":[29]},
+{"q":"How does the user handle git pushes?","expect":[13,56]},
+{"q":"What hardware does the user work on?","expect":[58]},
+{"q":"What caused cells t02 to t10 to fail fast?","expect":[41]},
+{"q":"What does chat-history.md contain that must not be deleted?","expect":[17]},
+{"q":"What is the reflect primitive in hindsight?","expect":[32]},
+{"q":"Which branch holds the LEANN transactional work?","expect":[12]},
+{"q":"What does eval-gate do on FAIL?","expect":[19]},
+{"q":"How are OptMem memories stored on disk?","expect":[2]}
+]

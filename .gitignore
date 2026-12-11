@@ -1,0 +1,28 @@
+# private data — real OptMem corpus export, never publish
+real-corpus.jsonl
+real-corpus-queries.json
+results-real.json
+results-mos-semantic.json
+results-tier1*.json
+lm-*.json
+
+# engine stores / indexes (regenerable via real-ingest.py / sync)
+*.amem
+*.db
+mos-local/
+mos-local-tier1/
+memory-index/
+okf-bundle/
+
+# vendored binaries + deps (fetch per README, not committed)
+agentic-memory-*/
+am.tar.gz
+okf
+node_modules/
+__pycache__/
+.venv*/
+
+# generated helper scripts (rewritten by tier1-eval.py each run)
+tier1-extract-lm.mjs
+tier1-evidence.mjs
+tier1-mos.py
