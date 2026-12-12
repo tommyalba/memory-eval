@@ -2,7 +2,7 @@
 
 Evaluation harness comparing agent memory engines on identical corpora.
 Evidence base for the OptMem v2 architecture decision
-(`~/docs/systems/optmem/ARCHITECTURE.md`).
+([optmem-v2 ARCHITECTURE.md](https://github.com/tommyalba/optmem-v2/blob/main/ARCHITECTURE.md)).
 
 ## What is evaluated
 
