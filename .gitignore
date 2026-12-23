@@ -30,3 +30,6 @@ tier1-mos.py
 
 # local planning/review notes — never publish (contains repo-internal refs)
 .planning/
+
+# local-only audit caveats — never push
+CAVEATS.md
