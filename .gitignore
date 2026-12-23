@@ -27,3 +27,6 @@ __pycache__/
 tier1-extract-lm.mjs
 tier1-evidence.mjs
 tier1-mos.py
+
+# local planning/review notes — never publish (contains repo-internal refs)
+.planning/
