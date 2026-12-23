@@ -242,14 +242,22 @@ await m.close();
         if len(qt & st) < 2:
             continue
         am = subprocess.run([AMEM, "text-search", f, q["q"]],
-                            capture_output=True, text=True).stdout
+                            capture_output=True, text=True)
+        # privacy: persist ids/ranks only — raw result lines carry memory
+        # text and must not land in results-tier1-extract.json
         rep["per_engine"].setdefault("amem", []).append(
-            {"q": q["id"], "top": am.splitlines()[1:3] if am else []})
+            {"q": q["id"],
+             "top_ids": [int(m.group(1)) for m in
+                         re.finditer(r"Node (\d+)", am.stdout)][:5],
+             "infra_error": am.returncode != 0})
         mr = subprocess.run([MEMO, "recall",
                              words_alt(q["q"])], env=env,
-                            capture_output=True, text=True).stdout
+                            capture_output=True, text=True)
         rep["per_engine"].setdefault("memo", []).append(
-            {"q": q["id"], "top": mr.splitlines()[:3]})
+            {"q": q["id"],
+             "top_ids": [int(m.group(1)) for m in
+                         re.finditer(r"^#(\d+)", mr.stdout, re.M)][:5],
+             "infra_error": mr.returncode != 0})
         mq = subprocess.run([sys.executable, mos_sp, "search", q["q"]],
                             env=mos_env, capture_output=True, text=True,
                             cwd=ROOT, timeout=60)
@@ -258,7 +266,8 @@ await m.close();
         except (json.JSONDecodeError, IndexError):
             mos_hits = []
         rep["per_engine"].setdefault("mos-fts", []).append(
-            {"q": q["id"], "top": [h["text"] for h in mos_hits]})
+            {"q": q["id"], "n_hits": len(mos_hits),
+             "infra_error": mq.returncode != 0})
         if mos_sem_ok:
             ms_env = dict(mos_env, MEMORY_OS_LOCAL_SEMANTIC_SEARCH="1")
             mq2 = subprocess.run([sys.executable, mos_sp, "search", q["q"]],
@@ -269,7 +278,8 @@ await m.close();
             except (json.JSONDecodeError, IndexError):
                 mos2_hits = []
             rep["per_engine"].setdefault("mos-semantic", []).append(
-                {"q": q["id"], "top": [h["text"] for h in mos2_hits]})
+                {"q": q["id"], "n_hits": len(mos2_hits),
+                 "infra_error": mq2.returncode != 0})
     shutil.rmtree(d, ignore_errors=True)
     shutil.rmtree(mos_dir, ignore_errors=True)
     os.remove(f); os.remove(lm_db)
@@ -338,7 +348,10 @@ def amem_mcp_smoke():
                    "call": ("memory_similar" if "memory_similar" in names
                             else "memory_query" if "memory_query" in names
                             else None),
-                   "result_preview": str(result)[:2000]},
+                   # privacy: MCP results can contain memory text — persist
+                   # size/type only, never content
+                   "result_len": len(str(result)),
+                   "result_ok": bool(result)},
                   open(os.path.join(ROOT, "results-tier1-mcp.json"), "w"),
                   indent=1)
     finally:
@@ -398,10 +411,15 @@ await m.close();
         data = json.loads(line)
     except json.JSONDecodeError:
         data = {"ok": False, "error": p.stderr[:300] or "no output"}
+    # privacy: the generated answer can quote memory text — persist the
+    # wiring verdict (ok/status/citation flags) but drop the answer body
+    if isinstance(data, dict):
+        data.pop("answer", None)
     json.dump(data, open(os.path.join(ROOT, "results-tier1-evidence.json"),
                          "w"), indent=1)
     log(f"answer_from_evidence: {data.get('ok')} "
-        f"{str(data.get('answer', data.get('error')))[:200]}")
+        f"status={data.get('status')} "
+        f"citations_verified={data.get('citations_verified')}")
 
 
 # ---------- 5. score vs Tier-0 baseline ----------

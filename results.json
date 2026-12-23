@@ -2,10 +2,14 @@
  "memo recall": {
   "scores": {
    "recall@1": 0.1,
-   "recall@5": 0.75,
+   "recall@5": 0.725,
+   "hit@1": 0.1,
+   "hit@5": 0.75,
    "mrr": 0.363,
-   "avg_lat_ms": 36.5,
-   "ingest_s": 3.12
+   "avg_lat_ms": 25.8,
+   "infra_errors": 0,
+   "n_valid": 20,
+   "ingest_s": 1.96
   },
   "rows": [
    {
@@ -28,7 +32,8 @@
      57,
      58
     ],
-    "lat_ms": 129.8
+    "lat_ms": 25.5,
+    "infra_error": false
    },
    {
     "q": "How long is the aider request timeout?",
@@ -62,7 +67,8 @@
      57,
      59
     ],
-    "lat_ms": 31.0
+    "lat_ms": 26.4,
+    "infra_error": false
    },
    {
     "q": "Which PR fixed the hybrid search score inversion?",
@@ -92,7 +98,8 @@
      57,
      59
     ],
-    "lat_ms": 33.3
+    "lat_ms": 24.6,
+    "infra_error": false
    },
    {
     "q": "What does the seq-watchdog monitor?",
@@ -124,7 +131,8 @@
      57,
      59
     ],
-    "lat_ms": 38.9
+    "lat_ms": 25.8,
+    "infra_error": false
    },
    {
     "q": "Why must local-aider get stdin from devnull?",
@@ -145,7 +153,8 @@
      47,
      49
     ],
-    "lat_ms": 25.4
+    "lat_ms": 24.9,
+    "infra_error": false
    },
    {
     "q": "What is the Groq rate limit?",
@@ -176,7 +185,8 @@
      57,
      59
     ],
-    "lat_ms": 23.6
+    "lat_ms": 25.6,
+    "infra_error": false
    },
    {
     "q": "Where does fleet-gate store approvals?",
@@ -197,7 +207,8 @@
      53,
      62
     ],
-    "lat_ms": 36.8
+    "lat_ms": 28.9,
+    "infra_error": false
    },
    {
     "q": "Who merged PR 538 upstream?",
@@ -206,7 +217,8 @@
      24,
      44
     ],
-    "lat_ms": 39.1
+    "lat_ms": 25.5,
+    "infra_error": false
    },
    {
     "q": "What tokens per second does the local model generate at?",
@@ -247,7 +259,8 @@
      59,
      60
     ],
-    "lat_ms": 35.4
+    "lat_ms": 27.9,
+    "infra_error": false
    },
    {
     "q": "What does memo wake print?",
@@ -262,7 +275,8 @@
      45,
      53
     ],
-    "lat_ms": 36.7
+    "lat_ms": 27.6,
+    "infra_error": false
    },
    {
     "q": "Which recall modes does LongMemory support?",
@@ -272,7 +286,8 @@
      31,
      32
     ],
-    "lat_ms": 34.7
+    "lat_ms": 25.9,
+    "infra_error": false
    },
    {
     "q": "What is SEP-2640 about?",
@@ -282,7 +297,8 @@
      34,
      58
     ],
-    "lat_ms": 40.2
+    "lat_ms": 23.3,
+    "infra_error": false
    },
    {
     "q": "How does the user handle git pushes?",
@@ -313,7 +329,8 @@
      58,
      59
     ],
-    "lat_ms": 30.5
+    "lat_ms": 24.7,
+    "infra_error": false
    },
    {
     "q": "What hardware does the user work on?",
@@ -346,7 +363,8 @@
      58,
      59
     ],
-    "lat_ms": 26.5
+    "lat_ms": 26.9,
+    "infra_error": false
    },
    {
     "q": "What caused cells t02 to t10 to fail fast?",
@@ -356,7 +374,8 @@
      37,
      41
     ],
-    "lat_ms": 31.6
+    "lat_ms": 25.5,
+    "infra_error": false
    },
    {
     "q": "What does chat-history.md contain that must not be deleted?",
@@ -373,7 +392,8 @@
      59,
      60
     ],
-    "lat_ms": 26.6
+    "lat_ms": 25.9,
+    "infra_error": false
    },
    {
     "q": "What is the reflect primitive in hindsight?",
@@ -402,7 +422,8 @@
      57,
      59
     ],
-    "lat_ms": 29.4
+    "lat_ms": 24.3,
+    "infra_error": false
    },
    {
     "q": "Which branch holds the LEANN transactional work?",
@@ -435,7 +456,8 @@
      58,
      59
     ],
-    "lat_ms": 28.2
+    "lat_ms": 26.7,
+    "infra_error": false
    },
    {
     "q": "What does eval-gate do on FAIL?",
@@ -453,7 +475,8 @@
      53,
      62
     ],
-    "lat_ms": 25.0
+    "lat_ms": 25.5,
+    "infra_error": false
    },
    {
     "q": "How are OptMem memories stored on disk?",
@@ -466,248 +489,22 @@
      45,
      53
     ],
-    "lat_ms": 26.6
-   }
-  ]
- },
- "agentic-memory bm25": {
-  "scores": {
-   "recall@1": 0.8,
-   "recall@5": 0.95,
-   "mrr": 0.875,
-   "avg_lat_ms": 3.5,
-   "ingest_s": 0.24
-  },
-  "rows": [
-   {
-    "q": "What port does llama-server use?",
-    "hits": [
-     3,
-     4,
-     35,
-     36,
-     8
-    ],
-    "lat_ms": 4.2
-   },
-   {
-    "q": "How long is the aider request timeout?",
-    "hits": [
-     5,
-     49,
-     44,
-     6,
-     36
-    ],
-    "lat_ms": 1.8
-   },
-   {
-    "q": "Which PR fixed the hybrid search score inversion?",
-    "hits": [
-     10,
-     11,
-     2,
-     38
-    ],
-    "lat_ms": 1.9
-   },
-   {
-    "q": "What does the seq-watchdog monitor?",
-    "hits": [
-     4,
-     36,
-     43,
-     17,
-     18,
-     37,
-     16
-    ],
-    "lat_ms": 1.7
-   },
-   {
-    "q": "Why must local-aider get stdin from devnull?",
-    "hits": [
-     6,
-     5,
-     49,
-     44,
-     22,
-     36,
-     34,
-     47,
-     43,
-     12,
-     14,
-     9
-    ],
-    "lat_ms": 7.7
-   },
-   {
-    "q": "What is the Groq rate limit?",
-    "hits": [
-     49,
-     7
-    ],
-    "lat_ms": 2.3
-   },
-   {
-    "q": "Where does fleet-gate store approvals?",
-    "hits": [
-     22,
-     24,
-     19,
-     25,
-     20,
-     21,
-     23,
-     59,
-     48
-    ],
-    "lat_ms": 4.5
-   },
-   {
-    "q": "Who merged PR 538 upstream?",
-    "hits": [
-     10,
-     11
-    ],
-    "lat_ms": 2.9
-   },
-   {
-    "q": "What tokens per second does the local model generate at?",
-    "hits": [
-     34,
-     33,
-     7,
-     16,
-     52,
-     25,
-     22,
-     51,
-     47,
-     38,
-     6,
-     43,
-     14,
-     12,
-     9
-    ],
-    "lat_ms": 5.6
-   },
-   {
-    "q": "What does memo wake print?",
-    "hits": [
-     45
-    ],
-    "lat_ms": 2.5
-   },
-   {
-    "q": "Which recall modes does LongMemory support?",
-    "hits": [
-     28,
-     26,
-     31,
-     32
-    ],
-    "lat_ms": 4.0
-   },
-   {
-    "q": "What is SEP-2640 about?",
-    "hits": [
-     29
-    ],
-    "lat_ms": 3.8
-   },
-   {
-    "q": "How does the user handle git pushes?",
-    "hits": [
-     13,
-     14,
-     1,
-     55
-    ],
-    "lat_ms": 2.7
-   },
-   {
-    "q": "What hardware does the user work on?",
-    "hits": [
-     17,
-     1,
-     13,
-     55
-    ],
-    "lat_ms": 6.5
-   },
-   {
-    "q": "What caused cells t02 to t10 to fail fast?",
-    "hits": [
-     41,
-     37
-    ],
-    "lat_ms": 5.4
-   },
-   {
-    "q": "What does chat-history.md contain that must not be deleted?",
-    "hits": [
-     17,
-     43,
-     47,
-     46,
-     57
-    ],
-    "lat_ms": 3.1
-   },
-   {
-    "q": "What is the reflect primitive in hindsight?",
-    "hits": [
-     31,
-     32
-    ],
-    "lat_ms": 2.8
-   },
-   {
-    "q": "Which branch holds the LEANN transactional work?",
-    "hits": [
-     12,
-     17,
-     38,
-     10
-    ],
-    "lat_ms": 3.2
-   },
-   {
-    "q": "What does eval-gate do on FAIL?",
-    "hits": [
-     19,
-     41,
-     26,
-     24,
-     18,
-     25,
-     22
-    ],
-    "lat_ms": 1.9
-   },
-   {
-    "q": "How are OptMem memories stored on disk?",
-    "hits": [
-     2,
-     32,
-     26,
-     45,
-     53
-    ],
-    "lat_ms": 1.8
+    "lat_ms": 24.5,
+    "infra_error": false
    }
   ]
  },
  "longmemory associative": {
   "scores": {
-   "recall@1": 0.75,
+   "recall@1": 0.725,
    "recall@5": 1.0,
+   "hit@1": 0.75,
+   "hit@5": 1.0,
    "mrr": 0.867,
-   "avg_lat_ms": 37.1,
-   "ingest_s": 1.39
+   "avg_lat_ms": 5.2,
+   "infra_errors": 0,
+   "n_valid": 20,
+   "ingest_s": 0.26
   },
   "rows": [
    {
@@ -755,8 +552,8 @@
      52,
      51,
      46,
-     43,
      42,
+     43,
      39,
      37,
      34,
@@ -777,7 +574,7 @@
      6,
      0
     ],
-    "lat_ms": 123
+    "lat_ms": 20
    },
    {
     "q": "How long is the aider request timeout?",
@@ -846,7 +643,7 @@
      3,
      0
     ],
-    "lat_ms": 109
+    "lat_ms": 5
    },
    {
     "q": "Which PR fixed the hybrid search score inversion?",
@@ -915,7 +712,7 @@
      4,
      1
     ],
-    "lat_ms": 18
+    "lat_ms": 7
    },
    {
     "q": "What does the seq-watchdog monitor?",
@@ -984,7 +781,7 @@
      1,
      0
     ],
-    "lat_ms": 63
+    "lat_ms": 6
    },
    {
     "q": "Why must local-aider get stdin from devnull?",
@@ -1024,8 +821,8 @@
      54,
      4,
      40,
-     61,
      60,
+     61,
      59,
      50,
      48,
@@ -1053,7 +850,7 @@
      1,
      0
     ],
-    "lat_ms": 48
+    "lat_ms": 4
    },
    {
     "q": "What is the Groq rate limit?",
@@ -1122,7 +919,7 @@
      1,
      0
     ],
-    "lat_ms": 15
+    "lat_ms": 5
    },
    {
     "q": "Where does fleet-gate store approvals?",
@@ -1171,14 +968,14 @@
      51,
      47,
      46,
-     43,
      42,
+     43,
      39,
      37,
      34,
      33,
-     30,
      31,
+     30,
      28,
      20,
      19,
@@ -1191,7 +988,7 @@
      3,
      0
     ],
-    "lat_ms": 30
+    "lat_ms": 5
    },
    {
     "q": "Who merged PR 538 upstream?",
@@ -1260,7 +1057,7 @@
      2,
      1
     ],
-    "lat_ms": 21
+    "lat_ms": 3
    },
    {
     "q": "What tokens per second does the local model generate at?",
@@ -1303,8 +1100,8 @@
      54,
      19,
      62,
-     61,
      60,
+     61,
      57,
      56,
      50,
@@ -1329,7 +1126,7 @@
      1,
      0
     ],
-    "lat_ms": 106
+    "lat_ms": 9
    },
    {
     "q": "What does memo wake print?",
@@ -1382,8 +1179,8 @@
      35,
      33,
      32,
-     30,
      31,
+     30,
      29,
      25,
      24,
@@ -1398,7 +1195,7 @@
      6,
      2
     ],
-    "lat_ms": 17
+    "lat_ms": 4
    },
    {
     "q": "Which recall modes does LongMemory support?",
@@ -1437,8 +1234,8 @@
      23,
      62,
      57,
-     61,
      60,
+     61,
      59,
      55,
      53,
@@ -1467,7 +1264,7 @@
      4,
      2
     ],
-    "lat_ms": 11
+    "lat_ms": 3
    },
    {
     "q": "What is SEP-2640 about?",
@@ -1536,7 +1333,7 @@
      1,
      0
     ],
-    "lat_ms": 15
+    "lat_ms": 3
    },
    {
     "q": "How does the user handle git pushes?",
@@ -1605,7 +1402,7 @@
      5,
      2
     ],
-    "lat_ms": 26
+    "lat_ms": 6
    },
    {
     "q": "What hardware does the user work on?",
@@ -1674,7 +1471,7 @@
      7,
      5
     ],
-    "lat_ms": 8
+    "lat_ms": 3
    },
    {
     "q": "What caused cells t02 to t10 to fail fast?",
@@ -1743,7 +1540,7 @@
      7,
      1
     ],
-    "lat_ms": 29
+    "lat_ms": 4
    },
    {
     "q": "What does chat-history.md contain that must not be deleted?",
@@ -1787,8 +1584,8 @@
      50,
      45,
      44,
-     43,
      42,
+     43,
      40,
      38,
      37,
@@ -1812,7 +1609,7 @@
      1,
      0
     ],
-    "lat_ms": 13
+    "lat_ms": 3
    },
    {
     "q": "What is the reflect primitive in hindsight?",
@@ -1881,7 +1678,7 @@
      2,
      0
     ],
-    "lat_ms": 34
+    "lat_ms": 4
    },
    {
     "q": "Which branch holds the LEANN transactional work?",
@@ -1930,8 +1727,8 @@
      48,
      46,
      44,
-     43,
      42,
+     43,
      40,
      39,
      35,
@@ -1950,7 +1747,7 @@
      2,
      1
     ],
-    "lat_ms": 23
+    "lat_ms": 4
    },
    {
     "q": "What does eval-gate do on FAIL?",
@@ -1999,8 +1796,8 @@
      35,
      33,
      32,
-     30,
      31,
+     30,
      29,
      24,
      23,
@@ -2019,7 +1816,7 @@
      2,
      1
     ],
-    "lat_ms": 21
+    "lat_ms": 3
    },
    {
     "q": "How are OptMem memories stored on disk?",
@@ -2088,7 +1885,7 @@
      1,
      0
     ],
-    "lat_ms": 12
+    "lat_ms": 4
    }
   ]
  }

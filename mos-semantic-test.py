@@ -90,23 +90,32 @@ def score(rows):
     res = {}
     for eng in ("mos-semantic", "mos-fts"):
         rs = [r for r in rows if r["engine"] == eng]
-        r1 = r5 = 0
+        # recall@k = true per-item recall; hit@k = old any-hit semantics
+        hit1 = hit5 = 0
+        r1 = r5 = 0.0
         mrr = 0.0
         lats = []
         for r in rs:
             exp = set(next(q["expect"] for q in queries if q["id"] == r["qid"]))
             hits = r["hits"]
             lats.append(r["lat_ms"])
+            top5 = set(hits[:5])
             if hits and hits[0] in exp:
-                r1 += 1
-            if exp & set(hits[:5]):
-                r5 += 1
+                hit1 += 1
+            if exp & top5:
+                hit5 += 1
+            if exp:
+                r1 += (1.0 if hits and hits[0] in exp else 0.0) / len(exp)
+                r5 += len(top5 & exp) / len(exp)
             for rank, h in enumerate(hits):
                 if h in exp:
                     mrr += 1.0 / (rank + 1)
                     break
         n = len(rs)
+        if not n:
+            continue
         res[eng] = {"recall@1": round(r1 / n, 3), "recall@5": round(r5 / n, 3),
+                    "hit@1": round(hit1 / n, 3), "hit@5": round(hit5 / n, 3),
                     "mrr": round(mrr / n, 3),
                     "avg_lat_ms": round(sum(lats) / n, 1)}
     return res
@@ -123,9 +132,19 @@ def main():
             rows.append({"engine": eng, "qid": q["id"], "hits": hits,
                          "lat_ms": lat})
             print(f"  {eng:13} {q['id']:28} hits={hits[:5]}", flush=True)
+    # validity guard: a semantic arm that returns zero hits everywhere
+    # while FTS hits means the vector index is probably empty — flag the
+    # comparison as suspect rather than reporting it as a result
+    tot = {e: sum(len(r["hits"]) for r in rows if r["engine"] == e)
+           for e in ("mos-semantic", "mos-fts")}
+    if tot["mos-semantic"] == 0 and tot["mos-fts"] > 0:
+        print("WARNING: mos-semantic returned 0 hits on every query "
+              "while mos-fts hit — vector index likely empty; treat "
+              "this comparison as INVALID", file=sys.stderr)
     scores = score(rows)
     json.dump({"scores": scores, "rows": rows,
-               "sync_stats": stats}, open(OUT, "w"), indent=1)
+               "sync_stats": stats, "total_hits": tot},
+              open(OUT, "w"), indent=1)
     print(json.dumps(scores, indent=1))
     print("wrote", OUT)
 

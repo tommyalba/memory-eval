@@ -40,14 +40,16 @@ def words_alt(nl):
     return "|".join(ws) if ws else nl
 
 def memo_ids(pattern):
-    out = subprocess.run([MEMO, "recall", pattern], capture_output=True,
-                         text=True, timeout=30).stdout
-    return [int(m.group(1)) for m in re.finditer(r"^#(\d+)", out, re.M)]
+    p = subprocess.run([MEMO, "recall", pattern], capture_output=True,
+                       text=True, timeout=30)
+    hits = [int(m.group(1)) for m in re.finditer(r"^#(\d+)", p.stdout, re.M)]
+    return hits, p.returncode == 0
 
 def amem_ids(subcmd, q):
-    out = subprocess.run([AMEM, subcmd, AMEM_FILE, q], capture_output=True,
-                         text=True, timeout=30).stdout
-    return [int(m.group(1)) for m in re.finditer(r"Node (\d+)", out)]
+    p = subprocess.run([AMEM, subcmd, AMEM_FILE, q], capture_output=True,
+                       text=True, timeout=30)
+    hits = [int(m.group(1)) for m in re.finditer(r"Node (\d+)", p.stdout)]
+    return hits, p.returncode == 0
 
 def lm_ids(mode):
     """Return dict q->ordered ids for all queries in one node process."""
@@ -74,7 +76,8 @@ await m.close();
     open(sp, "w").write(script)
     p = subprocess.run([NODE, sp], capture_output=True, text=True, cwd=ROOT)
     if p.returncode != 0:
-        print(f"longmemory {mode} failed:", p.stderr[:400]); return {}
+        print(f"longmemory {mode} failed:", p.stderr[:400])
+        return None  # None = arm invalid, distinct from {} = zero hits
     return json.load(open(os.path.join(ROOT, f"lm-{mode}-hits.json")))
 
 def score_all(rows):
@@ -85,51 +88,83 @@ def score_all(rows):
     res = {}
     for eng, rs in by.items():
         exp_map = {q["id"]: set(q["expect"]) for q in queries}
-        r1 = r5 = 0; mrr = 0.0; lats = []
-        for r in rs:
+        # recall@k = true per-item recall; hit@k = old any-hit semantics
+        # (pre-2026-12-23 "recall@k" actually reported hit@k — see CAVEATS.md)
+        hit1 = hit5 = 0; r1 = r5 = 0.0; mrr = 0.0; lats = []
+        # infra_error rows excluded from metrics, disclosed in output —
+        # a failed query is not a legitimate zero-hit measurement
+        valid = [r for r in rs if not r.get("infra_error")]
+        n_err = len(rs) - len(valid)
+        for r in valid:
             exp = exp_map[r["qid"]]; hits = r["hits"]
             lats.append(r.get("lat_ms", 0))
-            if hits and hits[0] in exp: r1 += 1
-            if exp & set(hits[:5]): r5 += 1
+            top5 = set(hits[:5])
+            if hits and hits[0] in exp: hit1 += 1
+            if exp & top5: hit5 += 1
+            if exp:
+                r1 += (1.0 if hits and hits[0] in exp else 0.0) / len(exp)
+                r5 += len(top5 & exp) / len(exp)
             for rank, h in enumerate(hits):
                 if h in exp:
                     mrr += 1.0/(rank+1); break
-        n = len(rs)
+        n = len(valid)
+        if not n:
+            res[eng] = {"infra_errors": n_err, "n_valid": 0}
+            continue
         res[eng] = {"recall@1": round(r1/n,3), "recall@5": round(r5/n,3),
+                    "hit@1": round(hit1/n,3), "hit@5": round(hit5/n,3),
                     "mrr": round(mrr/n,3),
-                    "avg_lat_ms": round(sum(lats)/n,1)}
+                    "avg_lat_ms": round(sum(lats)/n,1),
+                    "infra_errors": n_err, "n_valid": n}
     return res
 
 def main():
     rows = []
-    # memo: native regex + degraded word-alternation
+    # memo: native regex + degraded word-alternation.
+    # LABEL PROVENANCE: expect[] ids are OptMem's own id space and the
+    # regex/word queries were authored against memo recall output — the
+    # memo-* arms are self-derived/oracle arms, NOT independent engine
+    # comparisons. Exclude them from cross-engine quality claims.
     for q in queries:
         for eng, pat in [("memo-regex", q["regex"]),
                          ("memo-words", words_alt(q["q"]))]:
             t0=time.time()
-            hits = memo_ids(pat)
+            hits, ok = memo_ids(pat)
             rows.append({"engine":eng,"qid":q["id"],"hits":hits,
-                         "lat_ms":round((time.time()-t0)*1000,1)})
+                         "lat_ms":round((time.time()-t0)*1000,1),
+                         "infra_error":not ok})
     # amem: BM25 + hybrid on NL query
     for q in queries:
         for eng, sub in [("amem-text","text-search"),
                          ("amem-hybrid","hybrid-search")]:
             t0=time.time()
-            hits = amem_ids(sub, q["q"])
+            hits, ok = amem_ids(sub, q["q"])
             rows.append({"engine":eng,"qid":q["id"],"hits":hits,
-                         "lat_ms":round((time.time()-t0)*1000,1)})
+                         "lat_ms":round((time.time()-t0)*1000,1),
+                         "infra_error":not ok})
     # longmemory: associative + strict, batched in one node proc each
     for mode in ("associative","strict"):
         hits_map = lm_ids(mode)
         for q in queries:
             rows.append({"engine":f"lm-{mode}","qid":q["id"],
-                         "hits":hits_map.get(q["id"],[]),"lat_ms":0})
+                         "hits":(hits_map or {}).get(q["id"],[]),
+                         "lat_ms":0,
+                         "infra_error": hits_map is None})
     scores = score_all(rows)
-    json.dump({"scores":scores,"rows":rows}, open(OUT,"w"), indent=1)
-    print(f"{'engine':16} {'r@1':>5} {'r@5':>5} {'mrr':>6} {'lat_ms':>8}")
+    json.dump({"scores":scores,"rows":rows,
+               "label_provenance":"expect ids + memo queries derived from "
+               "OptMem recall — memo-* arms are oracle/self-consistency "
+               "diagnostics, not independent comparisons"},
+              open(OUT,"w"), indent=1)
+    print(f"{'engine':16} {'r@1':>5} {'r@5':>5} {'h@5':>5} {'mrr':>6} {'lat_ms':>8}")
     for eng,s in scores.items():
+        if s.get("n_valid", 1) == 0:
+            print(f"{eng:16} {'INVALID':>27} (infra_errors={s['infra_errors']})")
+            continue
         print(f"{eng:16} {s['recall@1']:>5} {s['recall@5']:>5} "
-              f"{s['mrr']:>6} {s['avg_lat_ms']:>8}")
+              f"{s['hit@5']:>5} {s['mrr']:>6} {s['avg_lat_ms']:>8}"
+              + (f"  [{s['infra_errors']} infra err]"
+                 if s.get('infra_errors') else ""))
     print("wrote", OUT)
 
 if __name__ == "__main__":

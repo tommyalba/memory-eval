@@ -2,6 +2,7 @@
 real-corpus.jsonl
 real-corpus-queries.json
 results-real.json
+results-flat-recall.json
 results-mos-semantic.json
 results-tier1*.json
 lm-*.json

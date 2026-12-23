@@ -21,21 +21,37 @@ results = {}
 def bench_memo():
     d = tempfile.mkdtemp(prefix="membench-memo-")
     env = dict(os.environ, MEMORY_DIR=d)
-    subprocess.run([MEMO, "init"], env=env, capture_output=True)
+    if subprocess.run([MEMO, "init"], env=env,
+                      capture_output=True).returncode != 0:
+        print("memo: init failed — arm invalid", file=sys.stderr)
+        shutil.rmtree(d, ignore_errors=True)
+        return None, None
     t0 = time.time()
+    ingest_fail = 0
     for i, c in enumerate(corpus):
-        subprocess.run([MEMO, "note", c["text"]], env=env, capture_output=True)
+        if subprocess.run([MEMO, "note", c["text"]], env=env,
+                          capture_output=True).returncode != 0:
+            ingest_fail += 1
     ingest_s = time.time() - t0
+    if ingest_fail:
+        # partial corpus must not be scored as a valid arm
+        print(f"memo: {ingest_fail}/{len(corpus)} notes failed — "
+              "arm invalid", file=sys.stderr)
+        shutil.rmtree(d, ignore_errors=True)
+        return None, None
     rows = []
     for q in queries:
         # memo recall takes a regex; escape the query into an alternation of its words
         words = [w for w in re.findall(r"[A-Za-z0-9]+", q["q"]) if len(w) > 2]
         pat = "|".join(words) if words else q["q"]
         t0 = time.time()
-        out = subprocess.run([MEMO, "recall", pat], env=env, capture_output=True, text=True).stdout
+        p = subprocess.run([MEMO, "recall", pat], env=env,
+                           capture_output=True, text=True)
         lat = (time.time() - t0) * 1000
-        hits = [int(m.group(1)) for m in re.finditer(r"^#(\d+)", out, re.M)]
-        rows.append({"q": q["q"], "hits": hits, "lat_ms": round(lat, 1)})
+        hits = [int(m.group(1)) for m in re.finditer(r"^#(\d+)",
+                                                     p.stdout, re.M)]
+        rows.append({"q": q["q"], "hits": hits, "lat_ms": round(lat, 1),
+                     "infra_error": p.returncode != 0})
     shutil.rmtree(d, ignore_errors=True)
     return rows, ingest_s
 
@@ -43,23 +59,36 @@ def bench_memo():
 def bench_amem():
     f = os.path.join(ROOT, "bench.amem")
     if os.path.exists(f): os.remove(f)
-    subprocess.run([AMEM, "create", f], capture_output=True)
+    if subprocess.run([AMEM, "create", f],
+                      capture_output=True).returncode != 0:
+        print("amem: create failed — arm invalid", file=sys.stderr)
+        return None, None
     t0 = time.time()
+    ingest_fail = 0
     for i, c in enumerate(corpus):
-        subprocess.run([AMEM, "add", f, c.get("type", "fact"), c["text"],
-                        "--session", "1"], capture_output=True)
+        if subprocess.run([AMEM, "add", f, c.get("type", "fact"), c["text"],
+                           "--session", "1"],
+                          capture_output=True).returncode != 0:
+            ingest_fail += 1
     ingest_s = time.time() - t0
+    if ingest_fail:
+        print(f"amem: {ingest_fail}/{len(corpus)} adds failed — "
+              "arm invalid", file=sys.stderr)
+        os.remove(f)
+        return None, None
     rows = []
     for q in queries:
         t0 = time.time()
-        out = subprocess.run([AMEM, "text-search", f, q["q"]],
-                             capture_output=True, text=True).stdout
+        p = subprocess.run([AMEM, "text-search", f, q["q"]],
+                           capture_output=True, text=True)
         lat = (time.time() - t0) * 1000
+        out = p.stdout
         # output lines: "  #1   Node 0 (fact) [score: 1.05]  "text""
         hits = []
         for m in re.finditer(r"Node (\d+)", out):
             hits.append(int(m.group(1)))
-        rows.append({"q": q["q"], "hits": hits, "lat_ms": round(lat, 1)})
+        rows.append({"q": q["q"], "hits": hits, "lat_ms": round(lat, 1),
+                     "infra_error": p.returncode != 0})
     os.remove(f)
     return rows, ingest_s
 
@@ -103,20 +132,35 @@ await m.close();
     return rows, data["ingest_s"]
 
 def score(rows):
-    r1 = r5 = 0; mrr = 0.0; lats = []
+    # recall@k = mean per-query fraction of expected items retrieved in
+    # top-k (true recall). hit@k = old any-expected-in-top-k semantics,
+    # kept under an honest name — pre-2026-12-23 "recall@k" reported hit@k.
+    # infra_error rows are excluded from metrics but disclosed — a
+    # failed query is not a legitimate zero-hit measurement
+    valid_rows = [r for r in rows if not r.get("infra_error")]
+    n_err = len(rows) - len(valid_rows)
+    hit1 = hit5 = 0; r1 = r5 = 0.0; mrr = 0.0; lats = []
     qmap = {q["q"]: set(q["expect"]) for q in queries}
-    for r in rows:
+    for r in valid_rows:
         exp = qmap[r["q"]]
         hits = r["hits"]
         lats.append(r["lat_ms"])
-        if hits and hits[0] in exp: r1 += 1
-        if exp & set(hits[:5]): r5 += 1
+        top5 = set(hits[:5])
+        if hits and hits[0] in exp: hit1 += 1
+        if exp & top5: hit5 += 1
+        if exp:
+            r1 += (1.0 if hits and hits[0] in exp else 0.0) / len(exp)
+            r5 += len(top5 & exp) / len(exp)
         for rank, h in enumerate(hits):
             if h in exp:
                 mrr += 1.0 / (rank + 1); break
-    n = len(rows)
+    n = len(valid_rows)
+    if n == 0:
+        return {"infra_errors": n_err, "n_valid": 0}
     return {"recall@1": round(r1 / n, 3), "recall@5": round(r5 / n, 3),
-            "mrr": round(mrr / n, 3), "avg_lat_ms": round(sum(lats) / n, 1)}
+            "hit@1": round(hit1 / n, 3), "hit@5": round(hit5 / n, 3),
+            "mrr": round(mrr / n, 3), "avg_lat_ms": round(sum(lats) / n, 1),
+            "infra_errors": n_err, "n_valid": n}
 
 print("=== corpus:", N, "items,", len(queries), "queries ===")
 for name, fn in [("memo recall", bench_memo), ("agentic-memory bm25", bench_amem),
