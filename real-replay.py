@@ -63,11 +63,14 @@ const text2id = Object.fromEntries(corpus.map(c=>[c.text, c.id]));
 const m = await createMemory({{ store:'sqlite', db_path:'{LM_DB}' }});
 const out = {{}};
 for (const q of queries) {{
+  const t = Date.now();
   const r = await m.recall({{ text: q.q, mode: '{mode}' }});
-  out[q.id] = (r.items||[]).map(it => {{
-    const raw = it.node?.content?.raw || '';
-    return text2id[raw] ?? it.node?.content?.metadata?.optmem_id ?? -1;
-  }}).filter(x => x >= 0);
+  const lat_ms = Date.now() - t;
+  out[q.id] = {{ lat_ms,
+    hits: (r.items||[]).map(it => {{
+      const raw = it.node?.content?.raw || '';
+      return text2id[raw] ?? it.node?.content?.metadata?.optmem_id ?? -1;
+    }}).filter(x => x >= 0) }};
 }}
 writeFileSync('{ROOT}/lm-{mode}-hits.json', JSON.stringify(out));
 await m.close();
@@ -142,13 +145,17 @@ def main():
             rows.append({"engine":eng,"qid":q["id"],"hits":hits,
                          "lat_ms":round((time.time()-t0)*1000,1),
                          "infra_error":not ok})
-    # longmemory: associative + strict, batched in one node proc each
+    # longmemory: associative + strict, batched in one node proc each.
+    # Per-query lat_ms now measured inside the node process (recall-only,
+    # excludes process startup — comparable-ish to subprocess arms which
+    # include spawn overhead; treat as lower bound).
     for mode in ("associative","strict"):
         hits_map = lm_ids(mode)
         for q in queries:
+            cell = (hits_map or {}).get(q["id"], {})
             rows.append({"engine":f"lm-{mode}","qid":q["id"],
-                         "hits":(hits_map or {}).get(q["id"],[]),
-                         "lat_ms":0,
+                         "hits":cell.get("hits",[]),
+                         "lat_ms":cell.get("lat_ms",0),
                          "infra_error": hits_map is None})
     scores = score_all(rows)
     json.dump({"scores":scores,"rows":rows,

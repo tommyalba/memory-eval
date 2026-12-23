@@ -17,14 +17,12 @@ not yet remediated) / OPEN.
     (mean over queries of |exp ∩ top-k| / |exp|); the old semantics are
     preserved under `hit@1`/`hit@5`.
   - **Consequence**: every `recall@k` number recorded before this date
-    (results.json, results-real.json, results-mos-semantic.json,
-    results-flat-recall.json, results-tier0 baselines quoted in
-    optmem-v2 ARCHITECTURE.md / real-bench-plan.md) is actually a
-    **hit-rate**, not recall. Do not compare old recall@k values against
-    new ones. On the synthetic bench the gap is small (memo hit@5 0.75
-    vs recall@5 0.725; longmemory 1.0 both) because expect sets are
-    mostly singletons — but on real-corpus queries with multi-item
-    expect sets the gap can be large. **Re-run before citing.**
+    was a **hit-rate**, not recall. **RESOLVED 2026-12-23**: all four
+    T0 benches re-ran under corrected metrics; results-*.json regenerated
+    and real-bench-plan.md tables updated (old values preserved as
+    hit@k). Expect sets are generous (up to ~38 ids), so true recall@5
+    is structurally low for all engines — hit@5/MRR carry the
+    comparative signal. Tier-1 artifacts were not re-run (:8080).
 - **`memo-regex` / `memo-words` arms are oracle arms** — expect ids are
   OptMem's own id space and queries were authored against memo recall
   output. They measure self-consistency, not engine quality.
@@ -49,9 +47,10 @@ not yet remediated) / OPEN.
   OperationalError→empty; `tier1-eval.py` ingest paths (amem create/add,
   longmemory sync) still don't validate per-item counts — a partial
   tier1 corpus can still produce apparently comparable numbers.
-- **OPEN**: LongMemory latency in real-replay is process-batched
-  (`lat_ms: 0` per query) — `avg_lat_ms` for lm-* arms is meaningless;
-  ignore it in comparisons.
+- **FIXED**: LongMemory latency in real-replay is now measured per
+  query inside the node process (`lat_ms` in lm-*-hits.json). Caveat:
+  it excludes process startup, so lm-* latencies are a lower bound vs
+  subprocess arms that include spawn overhead.
 
 ## Privacy
 

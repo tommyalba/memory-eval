@@ -15,16 +15,26 @@ start until the no-reset-ab seq arm + queued rerun finish (user instruction
 | `real-replay.py` → `results-real.json` | Retrieval replay ALREADY RUN (no LLM). See scores below. |
 | `real-ingest.py` | Re-runnable exporter+ingester (`--skip-amem`/`--skip-lm`). |
 
-## Retrieval replay results (2026-12-12, no LLM)
+## Retrieval replay results (re-run 2026-12-23, corrected metrics)
 
-| Engine / query form | recall@1 | recall@5 | MRR | avg lat |
-|---|---|---|---|---|
-| memo-regex (native) | 1.00 | 1.00 | 1.00 | 77ms |
-| memo-words (NL→alternation) | 0.13 | 0.40 | 0.29 | 134ms |
-| amem text-search (BM25) | 0.87 | 0.93 | 0.91 | 5.6ms |
-| amem hybrid-search | 0.87 | 0.93 | 0.91 | 9.3ms |
-| longmemory associative | 0.53 | 0.80 | 0.65 | n/a (batched) |
-| longmemory strict | 0.27 | 0.53 | 0.36 | n/a |
+**Metric fix:** pre-2026-12-23 `recall@k` columns below were actually
+hit-rates (any expected item in top-k). `recall@k` is now true per-item
+recall; old values are preserved as `hit@k` (see CAVEATS.md). The 2026-12-12
+table's "1.00/0.93/..." numbers correspond to today's hit@/mrr columns.
+
+| Engine / query form | recall@1 | recall@5 | hit@5 | MRR | avg lat |
+|---|---|---|---|---|---|
+| memo-regex (native, ORACLE) | 0.19 | 0.64 | 1.00 | 1.00 | 29ms |
+| memo-words (NL→alternation) | 0.00 | 0.15 | 0.40 | 0.26 | 32ms |
+| amem text-search (BM25) | 0.16 | 0.44 | 0.93 | 0.91 | 7ms |
+| amem hybrid-search | 0.16 | 0.44 | 0.93 | 0.91 | 4ms |
+| longmemory associative | 0.08 | 0.25 | 0.80 | 0.65 | 44ms |
+| longmemory strict | 0.04 | 0.12 | 0.53 | 0.36 | 26ms |
+
+expect sets are generous (up to ~38 ids for broad regexes), so true
+recall@5 is structurally low for every engine — hit@5/MRR carry the
+comparative signal. lm latencies are per-query recall time inside one
+node process (exexclude startup; lower bound vs subprocess arms).
 
 **Caveat — memo-regex 1.00 is circular**: `expect[]` was derived from
 `memo recall <regex>` hits, so it scores perfect by construction. It is
@@ -122,10 +132,13 @@ to justify infra? Prior 8-memory T1 sample could not differentiate.
 
 **Results:**
 
-| engine | r@1 | r@5 | MRR | avg lat |
-|---|---|---|---|---|
-| mos-semantic | .867 | **1.000** | .913 | 618ms |
-| mos-fts | .867 | .933 | .890 | 1.2ms |
+| engine | recall@1 | recall@5 | hit@5 | MRR | avg lat |
+|---|---|---|---|---|---|
+| mos-semantic | .156 | **.459** | 1.000 | .913 | 155ms |
+| mos-fts | .156 | .368 | .933 | .890 | 2ms |
+
+(re-run 2026-12-23 with corrected metrics; pre-fix r@1/r@5 were hit-rates
+— semantic .867/1.000, fts .867/.933 map to today's hit@1/hit@5.)
 
 Hit lists differed on 14/15 queries (vector reranking is real, not
 noise) but top-1 identical; semantic's edge is recall *depth*.
