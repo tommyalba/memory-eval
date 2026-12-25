@@ -33,3 +33,6 @@ tier1-mos.py
 
 # local-only audit caveats — never push
 CAVEATS.md
+
+# agentic-bench prototype artifacts (regenerable via bench-lme-export.py)
+bench-lme/
