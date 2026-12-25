@@ -93,7 +93,7 @@ def score_all(rows):
         exp_map = {q["id"]: set(q["expect"]) for q in queries}
         # recall@k = true per-item recall; hit@k = old any-hit semantics
         # (pre-2026-12-23 "recall@k" actually reported hit@k — see CAVEATS.md)
-        hit1 = hit5 = 0; r1 = r5 = 0.0; mrr = 0.0; lats = []
+        hit1 = hit5 = 0; r1 = r5 = 0.0; mrr = 0.0; cov = 0.0; lats = []
         # infra_error rows excluded from metrics, disclosed in output —
         # a failed query is not a legitimate zero-hit measurement
         valid = [r for r in rs if not r.get("infra_error")]
@@ -107,6 +107,11 @@ def score_all(rows):
             if exp:
                 r1 += (1.0 if hits and hits[0] in exp else 0.0) / len(exp)
                 r5 += len(top5 & exp) / len(exp)
+                # cov = expect coverage anywhere in returned hits —
+                # primary metric for UNORDERED arms (memo recall emits
+                # file/id order; hit@k/MRR there measure corpus-order
+                # luck, not retrieval quality — see CAVEATS.md).
+                cov += len(set(hits) & exp) / len(exp)
             for rank, h in enumerate(hits):
                 if h in exp:
                     mrr += 1.0/(rank+1); break
@@ -116,7 +121,7 @@ def score_all(rows):
             continue
         res[eng] = {"recall@1": round(r1/n,3), "recall@5": round(r5/n,3),
                     "hit@1": round(hit1/n,3), "hit@5": round(hit5/n,3),
-                    "mrr": round(mrr/n,3),
+                    "mrr": round(mrr/n,3), "cov": round(cov/n,3),
                     "avg_lat_ms": round(sum(lats)/n,1),
                     "infra_errors": n_err, "n_valid": n}
     return res

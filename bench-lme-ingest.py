@@ -145,8 +145,12 @@ def main():
         engines = args[args.index("--engines") + 1].split(",")
     if "--sample" in args:
         sample = int(args[args.index("--sample") + 1])
-    qids = sorted(f[:-6] for f in os.listdir(CORPUS_DIR)
-                  if f.endswith(".jsonl"))
+    # Iterate queries.json, NOT the corpus dir — a stale corpus file
+    # (e.g. leftover from a different --seed export) must not be
+    # ingested. Corpus and queries are regenerated together by
+    # bench-lme-export.py; queries.json is the contract.
+    qids = [q["qid"] for q in
+            json.load(open(os.path.join(BENCH, "queries.json")))]
     if sample:
         qids = qids[:sample]
     for qid in qids:

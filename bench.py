@@ -139,7 +139,7 @@ def score(rows):
     # failed query is not a legitimate zero-hit measurement
     valid_rows = [r for r in rows if not r.get("infra_error")]
     n_err = len(rows) - len(valid_rows)
-    hit1 = hit5 = 0; r1 = r5 = 0.0; mrr = 0.0; lats = []
+    hit1 = hit5 = 0; r1 = r5 = 0.0; mrr = 0.0; cov = 0.0; lats = []
     qmap = {q["q"]: set(q["expect"]) for q in queries}
     for r in valid_rows:
         exp = qmap[r["q"]]
@@ -151,6 +151,11 @@ def score(rows):
         if exp:
             r1 += (1.0 if hits and hits[0] in exp else 0.0) / len(exp)
             r5 += len(top5 & exp) / len(exp)
+            # cov = fraction of expected ids anywhere in the returned
+            # set — the honest metric for UNORDERED arms (memo recall
+            # returns file/id order, not relevance rank; hit@k/MRR on
+            # it measure corpus-order luck, not retrieval quality).
+            cov += len(set(hits) & exp) / len(exp)
         for rank, h in enumerate(hits):
             if h in exp:
                 mrr += 1.0 / (rank + 1); break
@@ -159,7 +164,8 @@ def score(rows):
         return {"infra_errors": n_err, "n_valid": 0}
     return {"recall@1": round(r1 / n, 3), "recall@5": round(r5 / n, 3),
             "hit@1": round(hit1 / n, 3), "hit@5": round(hit5 / n, 3),
-            "mrr": round(mrr / n, 3), "avg_lat_ms": round(sum(lats) / n, 1),
+            "mrr": round(mrr / n, 3), "cov": round(cov / n, 3),
+            "avg_lat_ms": round(sum(lats) / n, 1),
             "infra_errors": n_err, "n_valid": n}
 
 print("=== corpus:", N, "items,", len(queries), "queries ===")

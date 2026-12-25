@@ -24,7 +24,9 @@ import json, os, random, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.expanduser(
     "~/library-text/code/LongMemEval/data/longmemeval_s_cleaned.json")
-OUT = os.path.join(ROOT, "bench-lme")
+# LME_OUT overrides the output dir (used by tests/test_invariants.py
+# determinism check — never point it at the live bench-lme/).
+OUT = os.environ.get("LME_OUT", os.path.join(ROOT, "bench-lme"))
 CORPUS_DIR = os.path.join(OUT, "corpus")
 
 def main():
@@ -57,6 +59,13 @@ def main():
         data = picked
 
     os.makedirs(CORPUS_DIR, exist_ok=True)
+    # Remove stale corpora from prior exports (different --sample/--seed
+    # leaves orphan files that ingest/replay would pick up — the
+    # 2026-12-25 seed-0/seed-42 collision ingested 49 phantom qids).
+    keep = {q["question_id"] for q in data}
+    for f in os.listdir(CORPUS_DIR):
+        if f.endswith(".jsonl") and f[:-6] not in keep:
+            os.remove(os.path.join(CORPUS_DIR, f))
     queries = []
     n_turns = 0
     for q in data:
