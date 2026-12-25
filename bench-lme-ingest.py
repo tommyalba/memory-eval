@@ -106,10 +106,13 @@ def ingest_optmem(qid, turns):
         return mdir  # already ingested (import is not idempotent)
     os.makedirs(mdir, exist_ok=True)
     imp = os.path.join(mdir, "import.txt")
-    # group turns by session, sort sessions by date, keep turn order
+    # group turns by session POSITION (session_idx), sort sessions by
+    # date, keep turn order. NOT session_id: 13/500 questions reuse a
+    # session_id at two haystack positions with different dates —
+    # grouping by sid merges them and mis-dates the second occurrence.
     by_sess = {}
     for t in turns:
-        by_sess.setdefault(t["session_id"], []).append(t)
+        by_sess.setdefault(t["session_idx"], []).append(t)
     sessions = sorted(by_sess.items(),
                       key=lambda kv: iso_date(kv[1][0]["date"]))
     with open(imp, "w") as f:

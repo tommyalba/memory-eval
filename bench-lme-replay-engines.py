@@ -103,6 +103,35 @@ writeFileSync('{BENCH}/lm-{mode}-hits.json', JSON.stringify(out));
             results[mode][qid] = v.get("hits", []) if isinstance(v, dict) else []
     return results
 
+def query_metrics(expect, hits):
+    """Per-query retrieval metrics.
+
+    expect: iterable of expected turn_ids. hits: turn_ids in engine
+    return order (rank order for ranked arms; arbitrary/file order for
+    unordered arms like memo recall — `cov` is the honest metric there).
+
+    Invariants (regression-tested in tests/test_regressions.py):
+      recall@10 <= cov <= 1 ; hit@1 <= hit@3 <= hit@5 <= hit@10 ;
+      all metrics in [0,1]. recall@k is TRUE per-item recall
+      (|exp ∩ top-k| / |exp|) — the pre-2026-12-23 bug labeled
+      any-hit success@k as recall@k (see CAVEATS.md).
+    """
+    rank_pos = {t: i for i, t in enumerate(hits)}
+    row = {"n_expect": len(expect), "n_hits": len(hits)}
+    if not expect:
+        return row
+    best = min((rank_pos.get(t, 10**9) for t in expect), default=10**9)
+    for k in (1, 3, 5, 10):
+        row[f"hit@{k}"] = int(any(
+            rank_pos.get(t, 10**9) < k for t in expect))
+    row["mrr"] = (1.0 / (best + 1)) if best < 10**9 else 0.0
+    row["recall@10"] = sum(
+        1 for t in expect if rank_pos.get(t, 10**9) < 10) / len(expect)
+    # coverage: expect turns present ANYWHERE in output — primary
+    # metric for unordered engines.
+    row["cov"] = sum(1 for t in expect if t in rank_pos) / len(expect)
+    return row
+
 def score(rows_by_arm):
     ks = [1, 3, 5, 10]
     arms = {}
@@ -157,27 +186,10 @@ def main():
 
         for arm in arms:
             hits = hits_by_arm.get(arm, [])
-            rank_pos = {t: i for i, t in enumerate(hits)}
             row = {"qid": qid, "arm": arm,
                    "question_type": q["question_type"],
-                   "abstention": is_abs, "n_expect": len(expect),
-                   "n_hits": len(hits)}
-            if expect:
-                best = min((rank_pos.get(t, 10**9) for t in expect),
-                           default=10**9)
-                for k in (1, 3, 5, 10):
-                    row[f"hit@{k}"] = int(any(
-                        rank_pos.get(t, 10**9) < k for t in expect))
-                row["mrr"] = (1.0 / (best + 1)) if best < 10**9 else 0.0
-                row["recall@10"] = sum(
-                    1 for t in expect
-                    if rank_pos.get(t, 10**9) < 10) / len(expect)
-                # coverage: expect turns present ANYWHERE in output.
-                # Primary metric for unordered engines (memo recall
-                # returns file-order, not ranked); kept for all arms
-                # for comparability.
-                row["cov"] = sum(
-                    1 for t in expect if t in rank_pos) / len(expect)
+                   "abstention": is_abs}
+            row.update(query_metrics(expect, hits))
             per_arm_rows[arm].append(row)
         details.append({"qid": qid, "type": q["question_type"],
                         "abs": is_abs, "expect": len(expect),

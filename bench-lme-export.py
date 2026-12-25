@@ -70,7 +70,12 @@ def main():
                 sid = (q["haystack_session_ids"][si]
                        if si < len(q["haystack_session_ids"]) else f"s{si}")
                 for ti, turn in enumerate(session):
-                    tid = f"{qid}:{sid}:{ti}"
+                    # turn_id embeds session POSITION (si), not just
+                    # session_id: 13/500 questions reuse a session_id at
+                    # two haystack positions with different dates —
+                    # sid-only ids collide (found by
+                    # tests/test_regressions.py corpus-integrity check).
+                    tid = f"{qid}:{si}:{sid}:{ti}"
                     rec = {
                         "turn_id": tid, "qid": qid,
                         "session_id": sid, "session_idx": si,
