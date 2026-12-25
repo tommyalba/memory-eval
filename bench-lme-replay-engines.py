@@ -83,7 +83,8 @@ for (const q of queries) {{
   const m = await createMemory({{ store:'sqlite', db_path: db }});
   const r = await m.recall({{ text: q.question, mode: '{mode}', k: 50 }});
   out[q.qid] = {{ hits: (r.items||[]).map(it =>
-      it.node?.content?.metadata?.turn_id ?? it.node?.content?.metadata?.optmem_id ?? null)
+      it.node?.metadata?.turn_id ?? it.node?.content?.metadata?.turn_id
+      ?? it.node?.content?.metadata?.optmem_id ?? null)
       .filter(x => x !== null && x !== undefined) }};
   await m.close();
 }}
